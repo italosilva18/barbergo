@@ -3,14 +3,30 @@ import 'package:iconsax/iconsax.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_spacing.dart';
 
+class NavItem {
+  final IconData icon;
+  final IconData activeIcon;
+  final String label;
+  final int index;
+
+  const NavItem({
+    required this.icon,
+    required this.activeIcon,
+    required this.label,
+    required this.index,
+  });
+}
+
 class AppBottomNavBar extends StatelessWidget {
   final int currentIndex;
   final Function(int) onTap;
+  final List<NavItem> items;
 
   const AppBottomNavBar({
     super.key,
     required this.currentIndex,
     required this.onTap,
+    required this.items,
   });
 
   @override
@@ -37,43 +53,15 @@ class AppBottomNavBar extends StatelessWidget {
           ),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceAround,
-            children: [
-              _NavItem(
-                icon: Iconsax.home_2,
-                activeIcon: Iconsax.home_25,
-                label: 'Home',
-                isActive: currentIndex == 0,
-                onTap: () => onTap(0),
-              ),
-              _NavItem(
-                icon: Iconsax.calendar_1,
-                activeIcon: Iconsax.calendar5,
-                label: 'Agenda',
-                isActive: currentIndex == 1,
-                onTap: () => onTap(1),
-              ),
-              _NavItem(
-                icon: Iconsax.scissor,
-                activeIcon: Iconsax.scissor5,
-                label: 'Serviços',
-                isActive: currentIndex == 2,
-                onTap: () => onTap(2),
-              ),
-              _NavItem(
-                icon: Iconsax.people,
-                activeIcon: Iconsax.people5,
-                label: 'Clientes',
-                isActive: currentIndex == 3,
-                onTap: () => onTap(3),
-              ),
-              _NavItem(
-                icon: Iconsax.setting_2,
-                activeIcon: Iconsax.setting5,
-                label: 'Config',
-                isActive: currentIndex == 4,
-                onTap: () => onTap(4),
-              ),
-            ],
+            children: items.map((item) {
+              return _NavItem(
+                icon: item.icon,
+                activeIcon: item.activeIcon,
+                label: item.label,
+                isActive: currentIndex == item.index,
+                onTap: () => onTap(item.index),
+              );
+            }).toList(),
           ),
         ),
       ),

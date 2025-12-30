@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:iconsax/iconsax.dart';
 import 'package:app/models/customer_model.dart';
@@ -40,7 +40,7 @@ class _CustomerListScreenState extends State<CustomerListScreen> {
     }
   }
 
-  Future<void> _deleteCustomer(String id) async {
+  Future<void> _deleteCustomer(int id) async {
     final confirm = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -54,20 +54,20 @@ class _CustomerListScreenState extends State<CustomerListScreen> {
       ),
     );
     if (confirm == true) {
-      await _customerService.deleteCustomer(id);
-      _loadCustomers();
+      try {
+        await _customerService.deleteCustomer(id);
+        _loadCustomers();
+      } catch (e) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('Erro ao excluir: $e'), backgroundColor: AppColors.error),
+          );
+        }
+      }
     }
   }
 
-  String _getInitials(String name) {
-    final parts = name.trim().split(' ');
-    if (parts.length >= 2) {
-      return '${parts[0][0]}${parts[1][0]}'.toUpperCase();
-    }
-    return name.isNotEmpty ? name[0].toUpperCase() : '?';
-  }
-
-  Widget _buildAvatar(String name) {
+  Widget _buildAvatar(String name, String initials) {
     return Container(
       width: 48,
       height: 48,
@@ -81,7 +81,7 @@ class _CustomerListScreenState extends State<CustomerListScreen> {
       ),
       child: Center(
         child: Text(
-          _getInitials(name),
+          initials,
           style: const TextStyle(
             color: Colors.white,
             fontWeight: FontWeight.bold,
@@ -161,9 +161,9 @@ class _CustomerListScreenState extends State<CustomerListScreen> {
         final cust = _customers![i];
         return ListItemCard(
           title: cust.name,
-          subtitle: cust.phone,
+          subtitle: cust.phone.isNotEmpty ? cust.phone : 'Sem telefone',
           trailing: cust.email.length > 15 ? '${cust.email.substring(0, 12)}...' : cust.email,
-          leading: _buildAvatar(cust.name),
+          leading: _buildAvatar(cust.name, cust.initials),
           onTap: () async {
             await Navigator.push(context, MaterialPageRoute(builder: (_) => CustomerEditScreen(customer: cust)));
             _loadCustomers();
@@ -174,4 +174,3 @@ class _CustomerListScreenState extends State<CustomerListScreen> {
     );
   }
 }
-

@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:iconsax/iconsax.dart';
 import 'package:app/models/service_model.dart';
@@ -40,7 +40,7 @@ class _ServiceListScreenState extends State<ServiceListScreen> {
     }
   }
 
-  Future<void> _deleteService(String id) async {
+  Future<void> _deleteService(int id) async {
     final confirm = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -54,8 +54,16 @@ class _ServiceListScreenState extends State<ServiceListScreen> {
       ),
     );
     if (confirm == true) {
-      await _serviceService.deleteService(id);
-      _loadServices();
+      try {
+        await _serviceService.deleteService(id);
+        _loadServices();
+      } catch (e) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('Erro ao excluir: $e'), backgroundColor: AppColors.error),
+          );
+        }
+      }
     }
   }
 
@@ -128,8 +136,8 @@ class _ServiceListScreenState extends State<ServiceListScreen> {
         final svc = _services![i];
         return ListItemCard(
           title: svc.name,
-          subtitle: "${svc.duration} min",
-          trailing: "R\$ ${svc.price.toStringAsFixed(2)}",
+          subtitle: svc.formattedDuration,
+          trailing: svc.formattedPrice,
           leadingIcon: Iconsax.scissor,
           onTap: () async {
             await Navigator.push(context, MaterialPageRoute(builder: (_) => ServiceEditScreen(service: svc)));
@@ -141,4 +149,3 @@ class _ServiceListScreenState extends State<ServiceListScreen> {
     );
   }
 }
-

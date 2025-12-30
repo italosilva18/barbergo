@@ -6,6 +6,7 @@ import (
 
 	"barbergo/api/config"
 	"barbergo/api/models"
+	"barbergo/api/utils"
 
 	"github.com/gin-gonic/gin"
 )
@@ -41,13 +42,27 @@ func CreateCustomer(c *gin.Context) {
 }
 
 func GetCustomers(c *gin.Context) {
+	// Get pagination parameters
+	paginationParams := utils.GetPaginationParams(c)
+
 	var customers []models.Customer
-	if err := config.DB.Find(&customers).Error; err != nil {
+	var total int64
+
+	// Count total records
+	if err := config.DB.Model(&models.Customer{}).Count(&total).Error; err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to count customers"})
+		return
+	}
+
+	// Fetch paginated data
+	if err := config.DB.Scopes(utils.Paginate(paginationParams)).Find(&customers).Error; err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to fetch customers"})
 		return
 	}
 
-	c.JSON(http.StatusOK, gin.H{"customers": customers})
+	// Create paginated response
+	response := utils.CreatePaginatedResponse(customers, paginationParams, total)
+	c.JSON(http.StatusOK, response)
 }
 
 func GetCustomer(c *gin.Context) {

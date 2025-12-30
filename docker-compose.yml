@@ -7,6 +7,15 @@ services:
       dockerfile: Dockerfile
     ports:
       - "8085:8080"
+    environment:
+      - JWT_SECRET=barbergo-super-secret-jwt-key-min-32-chars-long
+      - JWT_EXPIRATION_HOURS=24
+      - ACCESS_TOKEN_EXPIRATION_MINUTES=15
+      - REFRESH_TOKEN_EXPIRATION_DAYS=7
+      - DB_PATH=/app/data/barbergo.db
+      - PORT=8080
+      - ALLOWED_ORIGINS=http://localhost:3005,http://localhost:3000
+      - APP_ENV=development
     volumes:
       - barbergo_data:/app/data
 

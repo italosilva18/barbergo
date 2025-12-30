@@ -1,4 +1,3 @@
-
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:app/models/customer_model.dart';
@@ -15,12 +14,17 @@ class CustomerService {
     };
   }
 
-  Future<List<Customer>> getCustomers() async {
+  Future<List<Customer>> getCustomers({int page = 1, int limit = 50}) async {
     final headers = await _getHeaders();
-    final response = await http.get(Uri.parse('$baseUrl/customers'), headers: headers);
+    final response = await http.get(
+      Uri.parse('$baseUrl/customers?page=$page&limit=$limit'),
+      headers: headers,
+    );
 
     if (response.statusCode == 200) {
-      final List<dynamic> customersJson = jsonDecode(response.body);
+      final responseData = jsonDecode(response.body);
+      // Handle both paginated and non-paginated responses
+      final List<dynamic> customersJson = responseData['data'] ?? responseData;
       return customersJson.map((json) => Customer.fromJson(json)).toList();
     } else {
       throw Exception('Failed to load customers');
@@ -35,7 +39,7 @@ class CustomerService {
       body: jsonEncode(customer.toJson()),
     );
 
-    if (response.statusCode == 201) {
+    if (response.statusCode == 200 || response.statusCode == 201) {
       return Customer.fromJson(jsonDecode(response.body));
     } else {
       throw Exception('Failed to create customer');
@@ -57,11 +61,14 @@ class CustomerService {
     }
   }
 
-  Future<void> deleteCustomer(String id) async {
+  Future<void> deleteCustomer(dynamic id) async {
     final headers = await _getHeaders();
-    final response = await http.delete(Uri.parse('$baseUrl/customers/$id'), headers: headers);
+    final response = await http.delete(
+      Uri.parse('$baseUrl/customers/$id'),
+      headers: headers,
+    );
 
-    if (response.statusCode != 204) {
+    if (response.statusCode != 200 && response.statusCode != 204) {
       throw Exception('Failed to delete customer');
     }
   }

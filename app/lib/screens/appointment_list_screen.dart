@@ -1,7 +1,6 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:iconsax/iconsax.dart';
-import 'package:intl/intl.dart';
 import 'package:app/models/appointment_model.dart';
 import 'package:app/services/appointment_service.dart';
 import '../core/theme/app_colors.dart';
@@ -41,7 +40,7 @@ class _AppointmentListScreenState extends State<AppointmentListScreen> {
     }
   }
 
-  Future<void> _deleteAppointment(String id) async {
+  Future<void> _deleteAppointment(int id) async {
     final confirm = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -55,13 +54,17 @@ class _AppointmentListScreenState extends State<AppointmentListScreen> {
       ),
     );
     if (confirm == true) {
-      await _appointmentService.deleteAppointment(id);
-      _loadAppointments();
+      try {
+        await _appointmentService.deleteAppointment(id);
+        _loadAppointments();
+      } catch (e) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('Erro ao excluir: $e'), backgroundColor: AppColors.error),
+          );
+        }
+      }
     }
-  }
-
-  String _formatDate(DateTime date) {
-    return DateFormat('dd/MM/yyyy HH:mm').format(date);
   }
 
   @override
@@ -132,9 +135,9 @@ class _AppointmentListScreenState extends State<AppointmentListScreen> {
       itemBuilder: (ctx, i) {
         final apt = _appointments![i];
         return ListItemCard(
-          title: apt.title,
-          subtitle: apt.description,
-          trailing: _formatDate(apt.dateTime),
+          title: apt.customerName ?? apt.serviceName ?? 'Agendamento #${apt.id}',
+          subtitle: '${apt.formattedDate} as ${apt.formattedTime} - ${apt.statusLabel}',
+          trailing: apt.price != null ? 'R\$ ${apt.price!.toStringAsFixed(2)}' : null,
           leadingIcon: Iconsax.calendar_tick,
           onTap: () async {
             await Navigator.push(context, MaterialPageRoute(builder: (_) => AppointmentEditScreen(appointment: apt)));
@@ -146,5 +149,3 @@ class _AppointmentListScreenState extends State<AppointmentListScreen> {
     );
   }
 }
-
-

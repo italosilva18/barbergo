@@ -4,6 +4,7 @@ import (
 	"net/http"
 	"barbergo/api/config"
 	"barbergo/api/models"
+	"barbergo/api/utils"
 
 	"github.com/gin-gonic/gin"
 )
@@ -11,8 +12,8 @@ import (
 type CreateServiceInput struct {
 	Name        string  `json:"name" binding:"required"`
 	Description string  `json:"description"`
-	Price       float64 `json:"price" binding:"required"`
-	Duration    int     `json:"duration" binding:"required"`
+	Price       float64 `json:"price" binding:"required,gt=0"`
+	Duration    int     `json:"duration" binding:"required,gt=0"`
 }
 
 func CreateService(c *gin.Context) {
@@ -20,6 +21,17 @@ func CreateService(c *gin.Context) {
 
 	if err := c.ShouldBindJSON(&input); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+
+	// Additional validation for clarity
+	if input.Price <= 0 {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Price must be greater than 0"})
+		return
+	}
+
+	if input.Duration <= 0 {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Duration must be greater than 0"})
 		return
 	}
 
@@ -39,13 +51,27 @@ func CreateService(c *gin.Context) {
 }
 
 func GetServices(c *gin.Context) {
+	// Get pagination parameters
+	paginationParams := utils.GetPaginationParams(c)
+
 	var services []models.Service
-	if err := config.DB.Find(&services).Error; err != nil {
+	var total int64
+
+	// Count total records
+	if err := config.DB.Model(&models.Service{}).Count(&total).Error; err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to count services"})
+		return
+	}
+
+	// Fetch paginated data
+	if err := config.DB.Scopes(utils.Paginate(paginationParams)).Find(&services).Error; err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to fetch services"})
 		return
 	}
 
-	c.JSON(http.StatusOK, gin.H{"services": services})
+	// Create paginated response
+	response := utils.CreatePaginatedResponse(services, paginationParams, total)
+	c.JSON(http.StatusOK, response)
 }
 
 func GetService(c *gin.Context) {
@@ -69,9 +95,20 @@ func UpdateService(c *gin.Context) {
 		return
 	}
 
-	var input CreateServiceInput // Reusing for update, consider a dedicated UpdateServiceInput if fields differ
+	var input CreateServiceInput
 	if err := c.ShouldBindJSON(&input); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+
+	// Additional validation for clarity
+	if input.Price <= 0 {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Price must be greater than 0"})
+		return
+	}
+
+	if input.Duration <= 0 {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Duration must be greater than 0"})
 		return
 	}
 
