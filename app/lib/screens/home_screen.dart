@@ -5,7 +5,9 @@ import '../core/theme/app_colors.dart';
 import '../core/theme/app_spacing.dart';
 import '../models/analytics_model.dart';
 import '../services/analytics_service.dart';
+import '../models/user_model.dart';
 import '../widgets/common/app_card.dart';
+import '../services/auth_service.dart';
 import '../widgets/common/app_loading.dart';
 import '../widgets/common/gradient_background.dart';
 
@@ -17,13 +19,25 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   final _analyticsService = AnalyticsService();
+  final _authService = AuthService();
   AnalyticsData? _analytics;
+  User? _currentUser;
   bool _isLoading = true;
+  bool _canViewAnalytics = false;
 
   @override
   void initState() {
     super.initState();
-    _loadAnalytics();
+    _loadUserAndData();
+  }
+
+  Future<void> _loadUserAndData() async {
+    try {
+      final user = await _authService.getCurrentUser();
+      final canView = user?.role == 'admin' || user?.role == 'barber';
+      if (mounted) setState(() { _currentUser = user; _canViewAnalytics = canView; });
+      if (canView) { await _loadAnalytics(); } else { if (mounted) setState(() => _isLoading = false); }
+    } catch (e) { if (mounted) setState(() => _isLoading = false); }
   }
 
   Future<void> _loadAnalytics() async {
@@ -43,7 +57,7 @@ class _HomeScreenState extends State<HomeScreen> {
     return GradientBackground(
       child: SafeArea(
         child: RefreshIndicator(
-          onRefresh: _loadAnalytics,
+          onRefresh: _loadUserAndData,
           color: AppColors.primary,
           child: SingleChildScrollView(
             physics: const AlwaysScrollableScrollPhysics(),
@@ -58,7 +72,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text("Ola!", style: textTheme.bodyMedium?.copyWith(color: isDark ? AppColors.textSecondaryDark : AppColors.textSecondaryLight)),
+                        Text("Ola, \!", style: textTheme.bodyMedium?.copyWith(color: isDark ? AppColors.textSecondaryDark : AppColors.textSecondaryLight)),
                         Text("BarberGo", style: textTheme.headlineMedium?.copyWith(color: AppColors.primary, fontWeight: FontWeight.bold)),
                       ],
                     ),
