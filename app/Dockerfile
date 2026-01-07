@@ -1,6 +1,6 @@
 
 # Use a base image with Flutter pre-installed
-FROM ghcr.io/cirruslabs/flutter:3.27.0
+FROM ghcr.io/cirruslabs/flutter:3.38.5
 
 WORKDIR /app
 
