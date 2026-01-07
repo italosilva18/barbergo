@@ -6,7 +6,9 @@ import 'package:app/services/service_service.dart';
 import '../core/theme/app_colors.dart';
 import '../core/theme/app_spacing.dart';
 import '../widgets/common/app_button.dart';
+import '../widgets/common/app_snackbar.dart';
 import '../widgets/common/app_text_field.dart';
+import '../widgets/common/confirm_dialog.dart';
 import '../widgets/common/gradient_background.dart';
 
 class ServiceEditScreen extends StatefulWidget {
@@ -25,14 +27,43 @@ class _ServiceEditScreenState extends State<ServiceEditScreen> {
   late TextEditingController _priceController;
   late TextEditingController _durationController;
   bool _isLoading = false;
+  bool _hasChanges = false;
+
+  // Store initial values to detect changes
+  late String _initialName;
+  late String _initialDescription;
+  late String _initialPrice;
+  late String _initialDuration;
 
   @override
   void initState() {
     super.initState();
-    _nameController = TextEditingController(text: widget.service.name);
-    _descriptionController = TextEditingController(text: widget.service.description);
-    _priceController = TextEditingController(text: widget.service.price.toString());
-    _durationController = TextEditingController(text: widget.service.duration.toString());
+    _initialName = widget.service.name;
+    _initialDescription = widget.service.description;
+    _initialPrice = widget.service.price.toString();
+    _initialDuration = widget.service.duration.toString();
+
+    _nameController = TextEditingController(text: _initialName);
+    _descriptionController = TextEditingController(text: _initialDescription);
+    _priceController = TextEditingController(text: _initialPrice);
+    _durationController = TextEditingController(text: _initialDuration);
+
+    // Listen for changes
+    _nameController.addListener(_checkForChanges);
+    _descriptionController.addListener(_checkForChanges);
+    _priceController.addListener(_checkForChanges);
+    _durationController.addListener(_checkForChanges);
+  }
+
+  void _checkForChanges() {
+    final hasChanges = _nameController.text != _initialName ||
+        _descriptionController.text != _initialDescription ||
+        _priceController.text != _initialPrice ||
+        _durationController.text != _initialDuration;
+
+    if (_hasChanges != hasChanges) {
+      setState(() => _hasChanges = hasChanges);
+    }
   }
 
   @override
@@ -42,6 +73,11 @@ class _ServiceEditScreenState extends State<ServiceEditScreen> {
     _priceController.dispose();
     _durationController.dispose();
     super.dispose();
+  }
+
+  Future<bool> _onWillPop() async {
+    if (!_hasChanges) return true;
+    return await ConfirmDialog.showDiscardChanges(context);
   }
 
   Future<void> _updateService() async {
@@ -59,23 +95,15 @@ class _ServiceEditScreenState extends State<ServiceEditScreen> {
       );
 
       await ServiceService().updateService(updatedService);
-      
+
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Servico atualizado com sucesso!'),
-            backgroundColor: AppColors.success,
-          ),
-        );
-        Navigator.pop(context);
+        Navigator.pop(context, true); // Return true to indicate success
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Erro ao atualizar servico: $e'),
-            backgroundColor: AppColors.error,
-          ),
+        AppSnackbar.showError(
+          context,
+          message: 'Erro ao atualizar servico: $e',
         );
       }
     } finally {
@@ -88,24 +116,44 @@ class _ServiceEditScreenState extends State<ServiceEditScreen> {
     final textTheme = Theme.of(context).textTheme;
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
-    return Scaffold(
-      body: GradientBackground(
-        child: SafeArea(
-          child: Column(
-            children: [
-              Padding(
-                padding: AppSpacing.screenPadding,
-                child: Row(
-                  children: [
-                    IconButton(
-                      onPressed: () => Navigator.pop(context),
-                      icon: Icon(Iconsax.arrow_left, color: isDark ? AppColors.textPrimaryDark : AppColors.textPrimaryLight),
-                    ),
-                    AppSpacing.horizontalGapSm,
-                    Text("Editar Servico", style: textTheme.headlineMedium?.copyWith(color: AppColors.primary, fontWeight: FontWeight.bold)),
-                  ],
-                ),
-              ).animate().fadeIn(duration: 400.ms),
+    return PopScope(
+      canPop: !_hasChanges,
+      onPopInvokedWithResult: (didPop, result) async {
+        if (didPop) return;
+        final shouldPop = await _onWillPop();
+        if (shouldPop && context.mounted) {
+          Navigator.pop(context);
+        }
+      },
+      child: Scaffold(
+        body: GradientBackground(
+          child: SafeArea(
+            child: Column(
+              children: [
+                Padding(
+                  padding: AppSpacing.screenPadding,
+                  child: Row(
+                    children: [
+                      Semantics(
+                        button: true,
+                        label: 'Voltar',
+                        child: IconButton(
+                          onPressed: () async {
+                            if (await _onWillPop()) {
+                              if (context.mounted) Navigator.pop(context);
+                            }
+                          },
+                          icon: Icon(Iconsax.arrow_left, color: isDark ? AppColors.textPrimaryDark : AppColors.textPrimaryLight),
+                        ),
+                      ),
+                      AppSpacing.horizontalGapSm,
+                      Semantics(
+                        header: true,
+                        child: Text("Editar Servico", style: textTheme.headlineMedium?.copyWith(color: AppColors.primary, fontWeight: FontWeight.bold)),
+                      ),
+                    ],
+                  ),
+                ).animate().fadeIn(duration: 400.ms),
               Expanded(
                 child: SingleChildScrollView(
                   padding: AppSpacing.screenPaddingLarge,

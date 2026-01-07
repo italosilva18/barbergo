@@ -1,30 +1,24 @@
-// This is a basic Flutter widget test.
+// BarberGo Widget Test Suite
 //
-// To perform an interaction with a widget in your test, use the WidgetTester
-// utility in the flutter_test package. For example, you can send tap and scroll
-// gestures. You can also use WidgetTester to find child widgets in the widget
-// tree, read text, and verify that the values of widget properties are correct.
+// This file serves as an entry point for all widget tests.
+// Run all tests with: flutter test
+// Run with coverage: flutter test --coverage
 
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:app/main.dart';
+// Import all test files
+import 'models/user_model_test.dart' as user_model_tests;
+import 'models/appointment_model_test.dart' as appointment_model_tests;
+import 'models/service_model_test.dart' as service_model_tests;
+import 'models/customer_model_test.dart' as customer_model_tests;
 
 void main() {
-  testWidgets('Counter increments smoke test', (WidgetTester tester) async {
-    // Build our app and trigger a frame.
-    await tester.pumpWidget(const MyApp());
-
-    // Verify that our counter starts at 0.
-    expect(find.text('0'), findsOneWidget);
-    expect(find.text('1'), findsNothing);
-
-    // Tap the '+' icon and trigger a frame.
-    await tester.tap(find.byIcon(Icons.add));
-    await tester.pump();
-
-    // Verify that our counter has incremented.
-    expect(find.text('0'), findsNothing);
-    expect(find.text('1'), findsOneWidget);
+  group('BarberGo Test Suite', () {
+    group('Model Tests', () {
+      user_model_tests.main();
+      appointment_model_tests.main();
+      service_model_tests.main();
+      customer_model_tests.main();
+    });
   });
 }

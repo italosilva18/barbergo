@@ -6,8 +6,10 @@ import 'package:app/services/service_service.dart';
 import '../core/theme/app_colors.dart';
 import '../core/theme/app_spacing.dart';
 import '../widgets/common/app_button.dart';
+import '../widgets/common/app_snackbar.dart';
 import '../widgets/common/app_text_field.dart';
 import '../widgets/common/gradient_background.dart';
+import '../widgets/common/confirm_dialog.dart';
 
 class ServiceCreateScreen extends StatefulWidget {
   const ServiceCreateScreen({super.key});
@@ -23,6 +25,23 @@ class _ServiceCreateScreenState extends State<ServiceCreateScreen> {
   final _priceController = TextEditingController();
   final _durationController = TextEditingController();
   bool _isLoading = false;
+  bool _hasChanges = false;
+
+  @override
+  void initState() {
+    super.initState();
+    // Listen for changes
+    _nameController.addListener(_onFieldChanged);
+    _descriptionController.addListener(_onFieldChanged);
+    _priceController.addListener(_onFieldChanged);
+    _durationController.addListener(_onFieldChanged);
+  }
+
+  void _onFieldChanged() {
+    if (!_hasChanges) {
+      setState(() => _hasChanges = true);
+    }
+  }
 
   @override
   void dispose() {
@@ -31,6 +50,11 @@ class _ServiceCreateScreenState extends State<ServiceCreateScreen> {
     _priceController.dispose();
     _durationController.dispose();
     super.dispose();
+  }
+
+  Future<bool> _onWillPop() async {
+    if (!_hasChanges) return true;
+    return await ConfirmDialog.showDiscardChanges(context);
   }
 
   Future<void> _createService() async {
@@ -48,23 +72,15 @@ class _ServiceCreateScreenState extends State<ServiceCreateScreen> {
       );
 
       await ServiceService().createService(newService);
-      
+
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Servico criado com sucesso!'),
-            backgroundColor: AppColors.success,
-          ),
-        );
-        Navigator.pop(context);
+        Navigator.pop(context, true); // Return true to indicate success
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Erro ao criar servico: $e'),
-            backgroundColor: AppColors.error,
-          ),
+        AppSnackbar.showError(
+          context,
+          message: 'Erro ao criar servico: $e',
         );
       }
     } finally {
@@ -77,24 +93,44 @@ class _ServiceCreateScreenState extends State<ServiceCreateScreen> {
     final textTheme = Theme.of(context).textTheme;
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
-    return Scaffold(
-      body: GradientBackground(
-        child: SafeArea(
-          child: Column(
-            children: [
-              Padding(
-                padding: AppSpacing.screenPadding,
-                child: Row(
-                  children: [
-                    IconButton(
-                      onPressed: () => Navigator.pop(context),
-                      icon: Icon(Iconsax.arrow_left, color: isDark ? AppColors.textPrimaryDark : AppColors.textPrimaryLight),
-                    ),
-                    AppSpacing.horizontalGapSm,
-                    Text("Novo Servico", style: textTheme.headlineMedium?.copyWith(color: AppColors.primary, fontWeight: FontWeight.bold)),
-                  ],
-                ),
-              ).animate().fadeIn(duration: 400.ms),
+    return PopScope(
+      canPop: !_hasChanges,
+      onPopInvokedWithResult: (didPop, result) async {
+        if (didPop) return;
+        final shouldPop = await _onWillPop();
+        if (shouldPop && context.mounted) {
+          Navigator.pop(context);
+        }
+      },
+      child: Scaffold(
+        body: GradientBackground(
+          child: SafeArea(
+            child: Column(
+              children: [
+                Padding(
+                  padding: AppSpacing.screenPadding,
+                  child: Row(
+                    children: [
+                      Semantics(
+                        button: true,
+                        label: 'Voltar',
+                        child: IconButton(
+                          onPressed: () async {
+                            if (await _onWillPop()) {
+                              if (context.mounted) Navigator.pop(context);
+                            }
+                          },
+                          icon: Icon(Iconsax.arrow_left, color: isDark ? AppColors.textPrimaryDark : AppColors.textPrimaryLight),
+                        ),
+                      ),
+                      AppSpacing.horizontalGapSm,
+                      Semantics(
+                        header: true,
+                        child: Text("Novo Servico", style: textTheme.headlineMedium?.copyWith(color: AppColors.primary, fontWeight: FontWeight.bold)),
+                      ),
+                    ],
+                  ),
+                ).animate().fadeIn(duration: 400.ms),
               Expanded(
                 child: SingleChildScrollView(
                   padding: AppSpacing.screenPaddingLarge,

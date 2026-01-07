@@ -206,6 +206,7 @@ class ListItemCard extends StatelessWidget {
   final VoidCallback? onTap;
   final VoidCallback? onEdit;
   final VoidCallback? onDelete;
+  final String? semanticLabel;
 
   const ListItemCard({
     super.key,
@@ -217,6 +218,7 @@ class ListItemCard extends StatelessWidget {
     this.onTap,
     this.onEdit,
     this.onDelete,
+    this.semanticLabel,
   });
 
   @override
@@ -224,107 +226,123 @@ class ListItemCard extends StatelessWidget {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final textTheme = Theme.of(context).textTheme;
 
-    return AppCard(
-      variant: AppCardVariant.outlined,
-      onTap: onTap,
-      padding: AppSpacing.paddingSm,
-      child: Row(
-        children: [
-          if (leading != null) ...[
-            leading!,
-            AppSpacing.horizontalGapMd,
-          ] else if (leadingIcon != null) ...[
-            Container(
-              padding: AppSpacing.paddingSm,
-              decoration: BoxDecoration(
-                color: AppColors.primary.withValues(alpha: 0.15),
-                borderRadius: AppSpacing.borderRadiusSm,
-              ),
-              child: Icon(
-                leadingIcon,
-                color: AppColors.primary,
-                size: AppSpacing.iconMd,
-              ),
-            ),
-            AppSpacing.horizontalGapMd,
-          ],
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title,
-                  style: textTheme.titleMedium,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
+    return Semantics(
+      label: semanticLabel ?? '$title${subtitle != null ? ', $subtitle' : ''}${trailing != null ? ', $trailing' : ''}',
+      button: onTap != null,
+      child: AppCard(
+        variant: AppCardVariant.outlined,
+        onTap: onTap,
+        padding: AppSpacing.paddingSm,
+        child: Row(
+          children: [
+            if (leading != null) ...[
+              leading!,
+              AppSpacing.horizontalGapMd,
+            ] else if (leadingIcon != null) ...[
+              Container(
+                padding: AppSpacing.paddingSm,
+                decoration: BoxDecoration(
+                  color: AppColors.primary.withValues(alpha: 0.15),
+                  borderRadius: AppSpacing.borderRadiusSm,
                 ),
-                if (subtitle != null) ...[
-                  AppSpacing.verticalGapXs,
+                child: Icon(
+                  leadingIcon,
+                  color: AppColors.primary,
+                  size: AppSpacing.iconMd,
+                  semanticLabel: title,
+                ),
+              ),
+              AppSpacing.horizontalGapMd,
+            ],
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
                   Text(
-                    subtitle!,
-                    style: textTheme.bodySmall?.copyWith(
-                      color: isDark
-                          ? AppColors.textSecondaryDark
-                          : AppColors.textSecondaryLight,
-                    ),
+                    title,
+                    style: textTheme.titleMedium,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
+                  if (subtitle != null) ...[
+                    AppSpacing.verticalGapXs,
+                    Text(
+                      subtitle!,
+                      style: textTheme.bodySmall?.copyWith(
+                        color: isDark
+                            ? AppColors.textSecondaryDark
+                            : AppColors.textSecondaryLight,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ],
                 ],
-              ],
-            ),
-          ),
-          if (trailing != null) ...[
-            AppSpacing.horizontalGapSm,
-            Text(
-              trailing!,
-              style: textTheme.titleMedium?.copyWith(
-                color: AppColors.primary,
-                fontWeight: FontWeight.w600,
               ),
             ),
-          ],
-          if (onEdit != null || onDelete != null) ...[
-            AppSpacing.horizontalGapSm,
-            PopupMenuButton<String>(
-              icon: Icon(
-                Icons.more_vert,
-                color: isDark ? AppColors.iconDark : AppColors.iconLight,
+            if (trailing != null) ...[
+              AppSpacing.horizontalGapSm,
+              Text(
+                trailing!,
+                style: textTheme.titleMedium?.copyWith(
+                  color: AppColors.primary,
+                  fontWeight: FontWeight.w600,
+                ),
               ),
-              onSelected: (value) {
-                if (value == 'edit' && onEdit != null) {
-                  onEdit!();
-                } else if (value == 'delete' && onDelete != null) {
-                  onDelete!();
-                }
-              },
-              itemBuilder: (context) => [
-                if (onEdit != null)
-                  const PopupMenuItem(
-                    value: 'edit',
-                    child: Row(
-                      children: [
-                        Icon(Icons.edit_outlined, size: 20),
-                        SizedBox(width: 8),
-                        Text('Editar'),
-                      ],
-                    ),
+            ],
+            if (onEdit != null || onDelete != null) ...[
+              AppSpacing.horizontalGapSm,
+              Tooltip(
+                message: 'Mais opcoes',
+                child: PopupMenuButton<String>(
+                  icon: Icon(
+                    Icons.more_vert,
+                    color: isDark ? AppColors.iconDark : AppColors.iconLight,
+                    semanticLabel: 'Menu de opcoes para $title',
                   ),
-                if (onDelete != null)
-                  const PopupMenuItem(
-                    value: 'delete',
-                    child: Row(
-                      children: [
-                        Icon(Icons.delete_outline, size: 20, color: AppColors.error),
-                        SizedBox(width: 8),
-                        Text('Excluir', style: TextStyle(color: AppColors.error)),
-                      ],
-                    ),
-                  ),
-              ],
-            ),
+                  tooltip: '',
+                  onSelected: (value) {
+                    if (value == 'edit' && onEdit != null) {
+                      onEdit!();
+                    } else if (value == 'delete' && onDelete != null) {
+                      onDelete!();
+                    }
+                  },
+                  itemBuilder: (context) => [
+                    if (onEdit != null)
+                      PopupMenuItem(
+                        value: 'edit',
+                        child: Semantics(
+                          label: 'Editar $title',
+                          child: const Row(
+                            children: [
+                              Icon(Icons.edit_outlined, size: 20),
+                              SizedBox(width: 8),
+                              Text('Editar'),
+                            ],
+                          ),
+                        ),
+                      ),
+                    if (onDelete != null)
+                      PopupMenuItem(
+                        value: 'delete',
+                        child: Semantics(
+                          label: 'Excluir $title',
+                          child: const Row(
+                            children: [
+                              Icon(Icons.delete_outline, size: 20, color: AppColors.error),
+                              SizedBox(width: 8),
+                              Text('Excluir', style: TextStyle(color: AppColors.error)),
+                            ],
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ],
           ],
-        ],
+        ),
       ),
     );
   }

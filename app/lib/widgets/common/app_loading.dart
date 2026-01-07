@@ -278,3 +278,140 @@ class ShimmerStatsCard extends StatelessWidget {
     );
   }
 }
+
+// Shimmer for barber cards
+class ShimmerBarberCard extends StatelessWidget {
+  final EdgeInsets? margin;
+
+  const ShimmerBarberCard({
+    super.key,
+    this.margin,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    return Container(
+      margin: margin ?? const EdgeInsets.symmetric(vertical: AppSpacing.sm),
+      padding: AppSpacing.paddingMd,
+      decoration: BoxDecoration(
+        color: isDark ? AppColors.darkCard : AppColors.lightCard,
+        borderRadius: AppSpacing.borderRadiusMd,
+        border: Border.all(
+          color: AppColors.primary.withValues(alpha: 0.3),
+        ),
+      ),
+      child: Shimmer.fromColors(
+        baseColor: isDark ? AppColors.shimmerBase : Colors.grey.shade300,
+        highlightColor:
+            isDark ? AppColors.shimmerHighlight : Colors.grey.shade100,
+        child: Row(
+          children: [
+            // Profile image placeholder
+            Container(
+              width: 64,
+              height: 64,
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: AppSpacing.borderRadiusMd,
+              ),
+            ),
+            AppSpacing.horizontalGapMd,
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // Name placeholder
+                  Container(
+                    width: 140,
+                    height: 18,
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: AppSpacing.borderRadiusXs,
+                    ),
+                  ),
+                  AppSpacing.verticalGapSm,
+                  // Rating placeholder
+                  Row(
+                    children: [
+                      ...List.generate(5, (index) => Container(
+                        width: 16,
+                        height: 16,
+                        margin: const EdgeInsets.only(right: 2),
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: AppSpacing.borderRadiusXs,
+                        ),
+                      )),
+                      AppSpacing.horizontalGapSm,
+                      Container(
+                        width: 40,
+                        height: 12,
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: AppSpacing.borderRadiusXs,
+                        ),
+                      ),
+                    ],
+                  ),
+                  AppSpacing.verticalGapSm,
+                  // Specialties placeholder
+                  Row(
+                    children: [
+                      Container(
+                        width: 60,
+                        height: 20,
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: AppSpacing.borderRadiusFull,
+                        ),
+                      ),
+                      AppSpacing.horizontalGapXs,
+                      Container(
+                        width: 50,
+                        height: 20,
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: AppSpacing.borderRadiusFull,
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+            Container(
+              width: 24,
+              height: 24,
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: AppSpacing.borderRadiusXs,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+// Shimmer list for barber cards
+class ShimmerBarberList extends StatelessWidget {
+  final int itemCount;
+
+  const ShimmerBarberList({
+    super.key,
+    this.itemCount = 5,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: List.generate(
+        itemCount,
+        (index) => const ShimmerBarberCard(),
+      ),
+    );
+  }
+}

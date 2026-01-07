@@ -26,6 +26,9 @@ dev_dependencies:
   flutter_test:
     sdk: flutter
   flutter_lints: ^5.0.0
+  mocktail: ^1.0.3
+  http_mock_adapter: ^0.6.1
+  network_image_mock: ^2.1.1
 
 flutter:
   uses-material-design: true

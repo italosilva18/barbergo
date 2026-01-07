@@ -25,7 +25,7 @@ func main() {
 	// Connect to database
 	config.ConnectDatabase()
 
-	// AutoMigrate all models including User, PasswordResetToken, and RefreshToken
+	// AutoMigrate all models
 	config.DB.AutoMigrate(
 		&models.User{},
 		&models.Appointment{},
@@ -33,6 +33,9 @@ func main() {
 		&models.Customer{},
 		&models.PasswordResetToken{},
 		&models.RefreshToken{},
+		&models.Barber{},
+		&models.WorkSchedule{},
+		&models.Notification{},
 	)
 
 	// Set Gin mode based on environment
@@ -125,6 +128,31 @@ func main() {
 		analytics.Use(middleware.RequireAdmin())
 		{
 			analytics.GET("", controllers.GetAnalytics)
+		}
+
+		// Barbers - Public read for all authenticated users
+		auth.GET("/barbers", controllers.GetBarbers)
+		auth.GET("/barbers/:id", controllers.GetBarber)
+		auth.GET("/barbers/:id/availability", controllers.GetBarberAvailability)
+
+		// Barbers - Admin only for management
+		adminBarbers := auth.Group("/barbers")
+		adminBarbers.Use(middleware.RequireAdmin())
+		{
+			adminBarbers.POST("", controllers.CreateBarber)
+			adminBarbers.PUT("/:id", controllers.UpdateBarber)
+			adminBarbers.DELETE("/:id", controllers.DeleteBarber)
+			adminBarbers.PUT("/:id/schedule", controllers.UpdateBarberSchedule)
+		}
+
+		// Notifications - All authenticated users
+		notifications := auth.Group("/notifications")
+		{
+			notifications.GET("", controllers.GetNotifications)
+			notifications.GET("/unread-count", controllers.GetUnreadCount)
+			notifications.PUT("/:id/read", controllers.MarkAsRead)
+			notifications.PUT("/read-all", controllers.MarkAllAsRead)
+			notifications.DELETE("/:id", controllers.DeleteNotification)
 		}
 	}
 

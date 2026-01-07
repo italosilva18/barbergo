@@ -69,13 +69,17 @@ class Appointment {
   String get statusLabel {
     switch (status) {
       case 'scheduled': return 'Agendado';
-      case 'completed': return 'Concluído';
+      case 'pending': return 'Pendente';
+      case 'confirmed': return 'Confirmado';
+      case 'completed': return 'Concluido';
       case 'cancelled': return 'Cancelado';
       default: return status;
     }
   }
 
   bool get isScheduled => status == 'scheduled';
+  bool get isPending => status == 'pending';
+  bool get isConfirmed => status == 'confirmed';
   bool get isCompleted => status == 'completed';
   bool get isCancelled => status == 'cancelled';
 }
